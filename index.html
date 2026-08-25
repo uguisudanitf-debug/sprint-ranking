@@ -17,17 +17,17 @@
   .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .site-title{font-size:18px;font-weight:800;letter-spacing:.04em}
   .site-title span{color:var(--red)}
-  .update-badge{font-size:10px;color:var(--muted);background:var(--navy);border:1px solid var(--border);padding:3px 8px;border-radius:20px}
-  .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .update-badge{font-size:10px;color:var(--muted);background:var(--navy);border:1px solid var(--border);padding:3px 8px;border-radius:20px;cursor:pointer}
+  .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
-  .tab{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid transparent;cursor:pointer;transition:all .15s;background:var(--navy);color:var(--muted)}
+  .tab{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid transparent;cursor:pointer;background:var(--navy);color:var(--muted)}
   .tab.active{color:#fff;border-color:currentColor}
   .tab[data-cat="男子"].active{color:var(--blue);background:rgba(58,123,213,.15)}
   .tab[data-cat="女子"].active{color:var(--purple);background:rgba(139,92,246,.15)}
   .tab[data-cat="親子"].active{color:var(--green);background:rgba(34,197,94,.15)}
   .tab[data-cat="先生"].active{color:var(--orange);background:rgba(249,115,22,.15)}
   .day-tabs{display:flex;gap:6px;padding:10px 16px 0}
-  .day-tab{flex:1;padding:6px 0;text-align:center;font-size:12px;font-weight:600;border-radius:6px;border:1px solid var(--border);cursor:pointer;color:var(--muted);background:transparent;transition:all .15s}
+  .day-tab{flex:1;padding:6px 0;text-align:center;font-size:12px;font-weight:600;border-radius:6px;border:1px solid var(--border);cursor:pointer;color:var(--muted);background:transparent}
   .day-tab.active{background:var(--red);border-color:var(--red);color:#fff}
   main{padding:12px 14px 32px}
   .loading{text-align:center;padding:48px 0;color:var(--muted);font-size:14px}
@@ -43,13 +43,13 @@
   .rank-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rank-meta{font-size:10px;color:var(--muted);margin-top:2px}
   .rank-time{text-align:right;flex-shrink:0}
-  .time-val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .time-val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
   .time-unit{font-size:10px;color:var(--muted);margin-left:1px}
   .top1 .time-val{color:var(--gold)}
   .top2 .time-val{color:var(--silver)}
   .top3 .time-val{color:var(--bronze)}
   .empty{text-align:center;padding:40px 0;color:var(--muted);font-size:13px;line-height:1.8}
-  .error-msg{background:rgba(232,50,50,.1);border:1px solid rgba(232,50,50,.3);border-radius:8px;padding:14px;text-align:center;font-size:13px;color:#f87171;margin:16px 0}
+  .error-msg{background:rgba(232,50,50,.1);border:1px solid rgba(232,50,50,.3);border-radius:8px;padding:14px;text-align:center;font-size:13px;color:#f87171;margin:16px 0;line-height:1.8}
   footer{text-align:center;padding:16px;font-size:10px;color:var(--muted);border-top:1px solid var(--border)}
 </style>
 </head>
@@ -57,7 +57,7 @@
 <header>
   <div class="header-top">
     <div class="site-title">10m <span>SPRINT</span> RANKING</div>
-    <div class="update-badge" id="update-time">読み込み中...</div>
+    <div class="update-badge" id="update-time" onclick="refresh()">タップして更新</div>
   </div>
   <div class="tabs" id="cat-tabs">
     <div class="tab active" data-cat="男子">男子</div>
@@ -75,93 +75,67 @@
   <div class="loading" id="loading"><div class="spinner"></div>データを読み込み中...</div>
   <div id="rank-content" style="display:none"></div>
 </main>
-<footer>鶯谷陸上競技部 文化祭企画 — データは約1分ごとに更新されます</footer>
+<footer>鶯谷陸上競技部 文化祭企画 — タップして更新</footer>
 
 <script>
-// スプレッドシートID
-const SHEET_ID = '2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V';
-
-// gid対応表（確認済み）
-const GIDS = {
-  男子: { all:'1960328812', day1:'1332613009', day2:'502186506' },
-  女子: { all:'1448387954', day1:'2044084201', day2:'380847406' },
-  親子: { all:'1513239397', day1:'281754043',  day2:'1592173498' },
-  先生: { all:'1611933670', day1:null,          day2:null },
+const URLS = {
+  男子:{
+    all: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=1960328812&single=true&output=csv',
+    day1:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=1332613009&single=true&output=csv',
+    day2:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=502186506&single=true&output=csv',
+  },
+  女子:{
+    all: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=1448387954&single=true&output=csv',
+    day1:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=2044084201&single=true&output=csv',
+    day2:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=380847406&single=true&output=csv',
+  },
+  親子:{
+    all: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=1513239397&single=true&output=csv',
+    day1:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=281754043&single=true&output=csv',
+    day2:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=1592173498&single=true&output=csv',
+  },
+  先生:{
+    all: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4qtGg_BOQXzRwRh86mVVq_7YC1ZH8d4Z6F0JW6lCz3K8VG4geyrNpExD5nFOGjwRD6_C4ADnvHE0V/pub?gid=1611933670&single=true&output=csv',
+    day1:null, day2:null,
+  },
 };
 
-let currentCat = '男子';
-let currentDay = 'all';
-const cache = {};
+let currentCat='男子', currentDay='all';
+const cache={};
 
-// Google Visualization API（JSONP）でデータ取得
-function fetchGviz(gid) {
-  return new Promise((resolve, reject) => {
-    const cbName = 'cb_' + Math.random().toString(36).slice(2);
-    const url = `https://docs.google.com/spreadsheets/d/e/${SHEET_ID}/gviz/tq?tqx=out:json&tq=&gid=${gid}&callback=${cbName}`;
-    const script = document.createElement('script');
-    const timer = setTimeout(() => {
-      delete window[cbName];
-      document.head.removeChild(script);
-      reject(new Error('timeout'));
-    }, 10000);
-    window[cbName] = (data) => {
-      clearTimeout(timer);
-      delete window[cbName];
-      document.head.removeChild(script);
-      resolve(data);
-    };
-    script.src = url;
-    script.onerror = () => { clearTimeout(timer); reject(new Error('load error')); };
-    document.head.appendChild(script);
-  });
-}
-
-function parseGviz(data) {
-  const rows = [];
-  const table = data.table;
-  if (!table || !table.rows) return rows;
-  // 行0=タイトル,1=サブタイトル,2=ヘッダー → 3行目以降がデータ
-  for (let i = 3; i < table.rows.length; i++) {
-    const row = table.rows[i];
-    if (!row || !row.c) continue;
-    const get = (idx) => row.c[idx] && row.c[idx].v != null ? String(row.c[idx].v).trim() : '';
-    const rankStr = get(0); // 順位
-    const name    = get(1); // 氏名
-    const cat     = get(2); // 種別
-    const timeStr = get(3); // タイム
-    const day     = get(4); // 日程
-    if (!name) continue;
-    // タイム: "1.520秒" → 1.52
-    const t = parseFloat(timeStr.replace('秒',''));
-    if (isNaN(t)) continue;
-    rows.push({ rank: rankStr, name, cat, time: t, day });
+function parseCSV(text){
+  const lines=text.trim().split('\n');
+  const rows=[];
+  // 0=タイトル 1=サブタイトル 2=ヘッダー 3以降=データ
+  for(let i=3;i<lines.length;i++){
+    const cols=lines[i].split(',').map(v=>v.replace(/^"|"$/g,'').trim());
+    const [rank,name,cat,timeStr,day]=cols;
+    if(!name) continue;
+    const t=parseFloat(timeStr);
+    if(isNaN(t)||t<=0) continue;
+    rows.push({rank,name,cat,time:t,day});
   }
   return rows;
 }
 
-function medal(rank) {
-  const n = parseInt(rank);
-  if (n === 1) return '🥇';
-  if (n === 2) return '🥈';
-  if (n === 3) return '🥉';
-  return rank;
+function medal(rank){
+  const n=parseInt(rank);
+  return n===1?'🥇':n===2?'🥈':n===3?'🥉':rank;
 }
 
-function topClass(rank) {
-  const n = parseInt(rank);
-  return n <= 3 ? 'top' + n : '';
+function topClass(rank){
+  const n=parseInt(rank);
+  return n<=3?'top'+n:'';
 }
 
-function renderRows(rows) {
-  if (!rows.length) {
-    return `<div class="empty">まだ記録がありません<br>走り終わったらここに表示されます</div>`;
-  }
-  return `<div class="rank-list">${rows.map(r => `
+function renderRows(rows){
+  if(!rows.length) return `<div class="empty">まだ記録がありません<br>走り終わったらここに表示されます</div>`;
+  return `<div class="rank-list">${rows.map(r=>`
     <div class="rank-item ${topClass(r.rank)}">
       <div class="rank-num">${medal(r.rank)}</div>
       <div class="rank-info">
         <div class="rank-name">${r.name}</div>
-        <div class="rank-meta">${r.cat || currentCat}${r.day ? ' · ' + r.day : ''}</div>
+        <div class="rank-meta">${r.cat||currentCat}${r.day?' · '+r.day:''}</div>
       </div>
       <div class="rank-time">
         <span class="time-val">${r.time.toFixed(3)}</span><span class="time-unit">秒</span>
@@ -169,66 +143,85 @@ function renderRows(rows) {
     </div>`).join('')}</div>`;
 }
 
-async function fetchAndRender() {
-  const gid = GIDS[currentCat]?.[currentDay];
-  const content = document.getElementById('rank-content');
-  const loading = document.getElementById('loading');
+async function fetchAndRender(){
+  const url=URLS[currentCat]?.[currentDay];
+  const content=document.getElementById('rank-content');
+  const loading=document.getElementById('loading');
 
-  if (!gid) {
-    loading.style.display = 'none';
-    content.style.display = 'block';
-    content.innerHTML = `<div class="empty">このカテゴリ・日程のデータは準備中です</div>`;
+  if(!url){
+    loading.style.display='none';
+    content.style.display='block';
+    content.innerHTML=`<div class="empty">このカテゴリ・日程のデータは準備中です</div>`;
     return;
   }
 
-  const key = `${currentCat}_${currentDay}`;
-  if (cache[key]) {
-    loading.style.display = 'none';
-    content.style.display = 'block';
-    content.innerHTML = renderRows(cache[key]);
+  const key=currentCat+'_'+currentDay;
+  if(cache[key]){
+    loading.style.display='none';
+    content.style.display='block';
+    content.innerHTML=renderRows(cache[key]);
     return;
   }
 
-  loading.style.display = 'block';
-  content.style.display = 'none';
+  loading.style.display='block';
+  content.style.display='none';
 
-  try {
-    const data = await fetchGviz(gid);
-    const rows = parseGviz(data);
-    cache[key] = rows;
-    const now = new Date();
-    document.getElementById('update-time').textContent =
+  // キャッシュ回避のためタイムスタンプを付加
+  const fetchUrl = url + '&t=' + Date.now();
+
+  try{
+    const res=await fetch(fetchUrl, {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const text=await res.text();
+    const rows=parseCSV(text);
+    cache[key]=rows;
+    const now=new Date();
+    document.getElementById('update-time').textContent=
       `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} 更新`;
-    loading.style.display = 'none';
-    content.style.display = 'block';
-    content.innerHTML = renderRows(rows);
-  } catch(e) {
-    loading.style.display = 'none';
-    content.style.display = 'block';
-    content.innerHTML = `<div class="error-msg">データの読み込みに失敗しました<br>通信状況を確認してページを再読み込みしてください</div>`;
+    loading.style.display='none';
+    content.style.display='block';
+    content.innerHTML=renderRows(rows);
+  } catch(e){
+    console.error('fetch error:', e);
+    loading.style.display='none';
+    content.style.display='block';
+    content.innerHTML=`<div class="error-msg">
+      データの読み込みに失敗しました<br>
+      エラー: ${e.message}<br><br>
+      <small>Googleスプレッドシートの「ウェブに公開」設定を確認してください</small>
+    </div>`;
   }
 }
 
-document.getElementById('cat-tabs').addEventListener('click', e => {
-  const tab = e.target.closest('.tab');
-  if (!tab) return;
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+function refresh(){
+  Object.keys(cache).forEach(k=>delete cache[k]);
+  fetchAndRender();
+}
+
+document.getElementById('cat-tabs').addEventListener('click',e=>{
+  const tab=e.target.closest('.tab');
+  if(!tab) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   tab.classList.add('active');
-  currentCat = tab.dataset.cat;
+  currentCat=tab.dataset.cat;
   fetchAndRender();
 });
 
-document.querySelector('.day-tabs').addEventListener('click', e => {
-  const tab = e.target.closest('.day-tab');
-  if (!tab) return;
-  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+document.querySelector('.day-tabs').addEventListener('click',e=>{
+  const tab=e.target.closest('.day-tab');
+  if(!tab) return;
+  document.querySelectorAll('.day-tab').forEach(t=>t.classList.remove('active'));
   tab.classList.add('active');
-  currentDay = tab.dataset.day;
+  currentDay=tab.dataset.day;
   fetchAndRender();
 });
 
 fetchAndRender();
-setInterval(() => { Object.keys(cache).forEach(k => delete cache[k]); fetchAndRender(); }, 60000);
+setInterval(()=>{Object.keys(cache).forEach(k=>delete cache[k]);fetchAndRender();},60000);
 </script>
 </body>
 </html>
